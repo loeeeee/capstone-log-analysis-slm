@@ -236,11 +236,6 @@ Unzip them into the repository root; the paths above are where the scripts expec
   in-distribution.
 - Loghub-2.0 parsing scores are inflated for every fine-tuned model: 35 of the 120 parsing
   training rows repeat a held-out line word for word.
-- Not done:
-  - OpenRCA/RCAEval telemetry, so causal-path grounding uses a line-level proxy;
-  - a single-task vs. multi-task comparison;
-  - on-policy distillation;
-  - energy measurement.
 - The 7B model was evaluated only on GPU.
 
 The full discussion and next steps are in [report §5](reports/final/final_report.md).
