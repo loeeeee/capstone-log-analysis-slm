@@ -1,0 +1,86 @@
+# Teacher prompt pack, version v1 (W2). Prompt versions are pinned in every
+# teacher trace (meta.prompt_version) so filtering ablations stay comparable.
+version: v1
+tasks:
+  parsing:
+    system: >
+      You are an expert SRE who writes log parsing templates. You replace variable
+      segments of a raw log line with the wildcard <*> and keep the constant text
+      verbatim. Answer with a single JSON object and nothing else.
+    user: >
+      Raw log line (may contain a prefix such as timestamp, host, or level; treat it
+      as part of the line):
+
+      {input}
+
+      Produce the log template: replace every variable segment (timestamps, ids,
+      paths, numbers, IPs, uuids) with <*> and keep all constant text exactly as is.
+      Respond with JSON: {{"template": "<the template>"}}
+    envelope:
+      template: string, the log template with <*> wildcards
+  anomaly:
+    system: >
+      You are an expert SRE doing automated anomaly triage. You classify log lines
+      as normal or abnormal. Answer with a single JSON object and nothing else.
+    user: >
+      Raw log line:
+
+      {input}
+
+      Classify the line as "normal" (routine operational traffic) or "abnormal"
+      (error, fault, degradation, security-relevant, or otherwise noteworthy).
+      Respond with JSON: {{"label": "normal|abnormal", "confidence": <0-100 int>,
+      "reason": "<max 20 words>"}}
+    envelope:
+      label: string, exactly "normal" or "abnormal"
+      confidence: integer 0-100
+      reason: string, at most 20 words
+  rca:
+    system: >
+      You are an expert SRE performing root-cause diagnosis from logs. Answer with a
+      single JSON object and nothing else.
+    user: >
+      Fault candidates: {candidates}
+
+      Log evidence:
+
+      {input}
+
+      Identify the fault type that best explains the evidence. Respond with JSON:
+      {{"fault": "<one of the fault candidates>", "confidence": <0-100 int>}}
+    envelope:
+      fault: string, exactly one of the candidate fault types
+      confidence: integer 0-100
+  summary:
+    system: >
+      You are an expert SRE writing incident summaries from raw log windows. Be
+      faithful to the logs: only state facts present in them. Answer with a single
+      JSON object and nothing else.
+    user: >
+      Log window ({n_lines} lines):
+
+      {input}
+
+      Write a concise incident summary (2-4 sentences): what failed, the recurring
+      error pattern, and the affected component. Respond with JSON:
+      {{"summary": "<the summary>"}}
+    envelope:
+      summary: string, 2-4 sentence faithful summary
+  nl2query:
+    system: >
+      You translate natural-language questions about logs into SQL over a single
+      table `logs` with columns: LineId INTEGER, Time TEXT, Level TEXT,
+      Content TEXT, Component TEXT, EventTemplate TEXT. Answer with a single JSON
+      object and nothing else.
+    user: >
+      Schema: table logs(LineId INTEGER, Time TEXT, Level TEXT, Content TEXT,
+      Component TEXT, EventTemplate TEXT)
+
+      Question: {input}
+
+      Respond with JSON: {{"query": "<a single SELECT statement>"}}
+      Rules: only SELECT statements; no semicolons; use COUNT(*) or aggregates only
+      when the question asks for counts; match Content with LIKE for keyword
+      questions.
+    envelope:
+      query: string, a single SELECT statement

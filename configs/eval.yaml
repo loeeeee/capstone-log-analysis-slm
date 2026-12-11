@@ -1,0 +1,20 @@
+# Eval harness defaults for the hosted-LLM zero-shot reference (W3).
+# The shell script scripts/run_zeroshot_reference.sh encodes these defaults;
+# this file documents them for provenance and future config-driven runs.
+version: v1
+seed: 7
+limit: 300              # items per LogEval task (full sets are 4000; summary = 200)
+temperature: 0.0
+max_tokens: 4096   # headroom for reasoning models (reasoning tokens count here)
+language: english
+shot: zero_shot
+tasks: [parsing, anomaly, diagnosis, summary]
+extra_sets:
+  - name: loghub20_parsing   # held-out Loghub-2.0 lines, FGA/FTA/GA protocol
+    limit: 300
+  - name: nl2query           # held-out micro-bench, executable gold
+    limit: null
+judge:
+  enabled: true              # REFLEX-style judge for summaries
+  limit: 50                  # gateway budget: first 50 summaries only
+confidence: none             # none | json — LogEval protocol keeps instructions verbatim

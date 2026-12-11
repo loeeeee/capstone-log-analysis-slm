@@ -1,0 +1,27 @@
+# W7 Pareto study, read by `python -m capstone.eval.pareto`. One point per (model, serving) pair.
+# `run` = eval run prefix. GPU points come from scripts/run_post_training.sh, CPU points from
+# scripts/run_pareto.sh (cpu-<gguf name>). CPU runs default to 100 items per task and 1000 anomaly
+# lines; with the same --seed these are prefixes of the GPU samples, and quality is scored on the
+# items all points share, so mixed limits compare like for like.
+seed: 0
+weights: {logeval_pa: 1.0, loghub20_pa: 1.0, anomaly_f1: 1.0, diagnosis_acc: 1.0, summary_rouge_l: 0.0, nl2query_exec: 1.0}
+points:
+  - {name: 1.5B SFT bf16 GPU, run: sft-v1-qwen2.5-1.5b-compatibility_style-bal, hardware: A6000, quant: bf16, size_gb: 3.1}
+  - {name: 3B SFT bf16 GPU, run: sft-v1-qwen2.5-3b-compatibility_style-bal, hardware: A6000, quant: bf16, size_gb: 6.2}
+  # The W6 selection (3B SFT+DPO) and its 1.5B counterpart, seed 42 (the median-composite seed)
+  - {name: 1.5B SFT+DPO bf16 GPU, run: dpo-v1-qwen2.5-1.5b-compatibility_style-bal-s42, hardware: 7900 XT, quant: bf16, size_gb: 3.1}
+  - {name: 3B SFT+DPO bf16 GPU, run: dpo-v1-qwen2.5-3b-compatibility_style-bal-s42, hardware: 7900 XT, quant: bf16, size_gb: 6.2}
+  # CPU student points: the W4 1.5B SFT adapter (checkpoints/gguf/1.5b-sft-bal-*), the same model as
+  # the 1.5B SFT GPU point above. 3B SFT+DPO GGUFs (3b-sft-dpo-s42-*) are not exported yet.
+  - {name: 1.5B SFT q4_k_m CPU, run: cpu-1.5b-sft-bal-q4_k_m, hardware: CPU, quant: q4_k_m, size_gb: 1.0}
+  - {name: 1.5B SFT q8_0 CPU, run: cpu-1.5b-sft-bal-q8_0, hardware: CPU, quant: q8_0, size_gb: 1.6}
+  - {name: 3B SFT+DPO q4_k_m CPU, run: cpu-3b-sft-dpo-s42-q4_k_m, hardware: CPU, quant: q4_k_m, size_gb: 1.9}
+  - {name: 3B SFT+DPO q8_0 CPU, run: cpu-3b-sft-dpo-s42-q8_0, hardware: CPU, quant: q8_0, size_gb: 3.3}
+  # Follow-up 2026-12-08: q4_k_m with an importance matrix from the SFT train split (scripts/build_imatrix_calib.py)
+  - {name: 3B SFT+DPO q4_k_m imatrix CPU, run: cpu-3b-sft-dpo-s42-imat-q4_k_m, hardware: CPU, quant: q4_k_m+imatrix, size_gb: 1.9}
+  # Base-model CPU reference points (official Qwen GGUFs, measured on the shared dev LXC,
+  # 24 threads, single stream; latency depends on host load).
+  - {name: 1.5B base q4_k_m CPU, run: cpu-qwen2.5-1.5b-instruct-q4_k_m, hardware: CPU, quant: q4_k_m, size_gb: 1.1}
+  - {name: 1.5B base q8_0 CPU, run: cpu-qwen2.5-1.5b-instruct-q8_0, hardware: CPU, quant: q8_0, size_gb: 1.9}
+  - {name: 3B base q4_k_m CPU, run: cpu-qwen2.5-3b-instruct-q4_k_m, hardware: CPU, quant: q4_k_m, size_gb: 2.1}
+  - {name: 3B base q8_0 CPU, run: cpu-qwen2.5-3b-instruct-q8_0, hardware: CPU, quant: q8_0, size_gb: 3.6}

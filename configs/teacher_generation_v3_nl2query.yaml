@@ -1,0 +1,17 @@
+# nl2query expansion (grammar v2, nl2query._extended_questions): 12 new
+# question types per dataset (aggregation, ranking, ratios, nested queries)
+# appended after the v1 types, so v1/v2 instance ids and the held-out eval
+# questions are unchanged. Only nl2query is generated; v1+v2 ids are skipped.
+run_id: teacher-v3-nl2query-qwen3.8-flash-next
+seed: 13
+tasks: [nl2query]
+exclude_runs: [teacher-v1-qwen3.8-flash-next, teacher-v2-qwen3.8-flash-next]
+max_per_input_key: 2
+per_task:
+  nl2query: 400
+pool:
+  nl2query:
+    per_dataset: 20
+generation:
+  temperature: 0.7
+  max_tokens: 4096

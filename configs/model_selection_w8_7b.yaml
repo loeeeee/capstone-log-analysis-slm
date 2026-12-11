@@ -1,0 +1,48 @@
+# W8 7B scale-up: the W6 selection (configs/model_selection_w6.yaml) plus Qwen2.5-7B-Instruct with
+# the same recipe and seeds, trained on ACCRE A6000s (scripts/accre/scaleup_7b.slurm). Read by
+#   python -m capstone.eval.select --config configs/model_selection_w8_7b.yaml --run-id selection-w8-7b
+# 7B is selectable here so the rule answers whether it beats 3B by more than the seed + item noise;
+# the deployed model stays a CPU-sized one either way.
+# Run prefixes follow scripts/run_post_training.sh for the §5 submissions
+# (VARIANT=bal, STRATEGY=compatibility_style, SEED=13/21/42 -> -s<seed>). Same rule and weights
+# as configs/model_selection.yaml (the W4-5 single-seed table). A candidate whose runs are
+# missing is reported under "Missing predictions" rather than failing the run.
+seed: 0
+weights:
+  logeval_pa: 1.0
+  loghub20_pa: 1.0
+  anomaly_f1: 1.0
+  diagnosis_acc: 1.0
+  summary_rouge_l: 0.0   # flat at ~0.11 for every model; summaries are judged by REFLEX + grounding
+  nl2query_exec: 1.0
+candidates:   # cheapest first
+  - name: 1.5B SFT
+    runs: [sft-v1-qwen2.5-1.5b-compatibility_style-bal-s13, sft-v1-qwen2.5-1.5b-compatibility_style-bal-s21,
+           sft-v1-qwen2.5-1.5b-compatibility_style-bal-s42]
+  - name: 1.5B SFT+DPO
+    runs: [dpo-v1-qwen2.5-1.5b-compatibility_style-bal-s13, dpo-v1-qwen2.5-1.5b-compatibility_style-bal-s21,
+           dpo-v1-qwen2.5-1.5b-compatibility_style-bal-s42]
+  - name: 3B SFT
+    runs: [sft-v1-qwen2.5-3b-compatibility_style-bal-s13, sft-v1-qwen2.5-3b-compatibility_style-bal-s21,
+           sft-v1-qwen2.5-3b-compatibility_style-bal-s42]
+  - name: 3B SFT+DPO
+    runs: [dpo-v1-qwen2.5-3b-compatibility_style-bal-s13, dpo-v1-qwen2.5-3b-compatibility_style-bal-s21,
+           dpo-v1-qwen2.5-3b-compatibility_style-bal-s42]
+  - name: 7B SFT
+    runs: [sft-v1-qwen2.5-7b-compatibility_style-bal-s13, sft-v1-qwen2.5-7b-compatibility_style-bal-s21,
+           sft-v1-qwen2.5-7b-compatibility_style-bal-s42]
+  - name: 7B SFT+DPO
+    runs: [dpo-v1-qwen2.5-7b-compatibility_style-bal-s13, dpo-v1-qwen2.5-7b-compatibility_style-bal-s21,
+           dpo-v1-qwen2.5-7b-compatibility_style-bal-s42]
+  - name: 3B SFT+GRPO (ablation, seed 13 only)
+    runs: [grpo-v1-qwen2.5-3b-compatibility_style-bal-s13]
+    selectable: false
+  - name: 1.5B base
+    runs: [base-qwen2.5-1.5b]
+    selectable: false
+  - name: 3B base
+    runs: [base-qwen2.5-3b]
+    selectable: false
+  - name: 7B base
+    runs: [base-qwen2.5-7b]
+    selectable: false

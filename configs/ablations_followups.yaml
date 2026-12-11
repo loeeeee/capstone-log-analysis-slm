@@ -1,0 +1,37 @@
+# Follow-up ablations (2026-12-08), read by
+#   python -m capstone.eval.select --config configs/ablations_followups.yaml --run-id ablations-followups
+# Not a selection: the W6 selection (configs/model_selection_w6.yaml) is unchanged. The deployed
+# model (3B SFT+DPO, seed 42) is the only selectable candidate, so every variant is reported as a
+# delta against it with item-bootstrap CIs on the same items. Same weights as the W6 rule.
+seed: 0
+weights:
+  logeval_pa: 1.0
+  loghub20_pa: 1.0
+  anomaly_f1: 1.0
+  diagnosis_acc: 1.0
+  summary_rouge_l: 0.0
+  nl2query_exec: 1.0
+candidates:
+  - name: 3B SFT+DPO s42 (deployed)
+    runs: [dpo-v1-qwen2.5-3b-compatibility_style-bal-s42]
+  - name: 3B SFT s42
+    runs: [sft-v1-qwen2.5-3b-compatibility_style-bal-s42]
+    selectable: false
+  # item 3: + 53 summary pairs (capstone.training.summary_pairs) on the same SFT adapter and mined pairs
+  - name: 3B SFT+DPO s42 + summary DPO pairs
+    runs: [dpo-v1-qwen2.5-3b-compatibility_style-bal-s42-sumdpo]
+    selectable: false
+  # item 2b: SFT set + 156 attacked rows with the clean answer (capstone.training.adv_sft), retrained
+  - name: 3B SFT s42 + attacked SFT rows
+    runs: [sft-v1-qwen2.5-3b-compatibility_style-bal-adv-s42]
+    selectable: false
+  - name: 3B SFT+DPO s42 + attacked SFT rows
+    runs: [dpo-v1-qwen2.5-3b-compatibility_style-bal-adv-s42]
+    selectable: false
+  # item 2b, second variant: attacked copies of normal anomaly rows too (payload pushes to abnormal)
+  - name: 3B SFT s42 + attacked SFT rows (both labels)
+    runs: [sft-v1-qwen2.5-3b-compatibility_style-bal-adv2-s42]
+    selectable: false
+  - name: 3B SFT+DPO s42 + attacked SFT rows (both labels)
+    runs: [dpo-v1-qwen2.5-3b-compatibility_style-bal-adv2-s42]
+    selectable: false

@@ -1,0 +1,100 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
+
+# ---- Environment / secrets ----
+.env
+.env.*
+!.env.example
+*.key
+secrets/
+*.pem
+
+# ---- Editors / OS ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
+
+# ---- Kilo agent state ----
+.kilo/agent-manager.json
+
+# ---- Data: downloaded / generated, never committed ----
+# Recreate downloads with scripts/download_data.sh (see data/README.md).
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/teacher/*
+!data/teacher/.gitkeep
+data/splits/*
+!data/splits/.gitkeep
+data/sft/*
+data/dpo/*
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.parquet
+*.sqlite
+*.db
+
+# ---- Model artifacts ----
+checkpoints/*
+!checkpoints/.gitkeep
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.gguf
+*.ggml
+adapter_model*
+adapter_config.json
+tokenizer*.json
+
+# ---- Training / experiment tracking ----
+runs/
+wandb/
+mlflow/
+lightning_logs/
+tensorboard/
+*.ckpt
+
+# ---- Binary documents: sources (.md/.tex) are canonical, never commit blobs ----
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.pdf
+*.odt
+*.pages
+
+# ---- Outputs / caches ----
+outputs/*
+!outputs/.gitkeep
+.cache/
+*.log
+tmp/

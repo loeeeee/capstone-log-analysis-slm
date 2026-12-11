@@ -1,0 +1,86 @@
+# Filtering ablation config (W2–3). Strategies run in listed order; a
+# volume-matched control must come after the strategy it matches.
+run_id: filter-ablation-v3-qwen3.8-flash-next
+# Pooled raw runs: v1 = original sample, v2 = expansion with diverse pools,
+# v3 = nl2query grammar-v2 questions + self-consistency resamples of teacher
+# disagreements (reports/teacher_data_qwen.md §9).
+raw_dirs:
+  - data/teacher/raw/teacher-v1-qwen3.8-flash-next
+  - data/teacher/raw/teacher-v2-qwen3.8-flash-next
+  - data/teacher/raw/teacher-v3-nl2query-qwen3.8-flash-next
+  - data/teacher/raw/teacher-v3-resample-qwen3.8-flash-next
+# REFLEX judgments for the summary_judge filter (capstone.training.judge_summaries).
+summary_judgments: data/teacher/judged/summary-judge-deepseek-v4-flash/summary_judgments.jsonl
+seed: 13
+thresholds:
+  near_dup: 0.9
+  grounding_min: 0.55          # lexical filter, unchanged (mock-tuned)
+  # Range-based style reference (style.answer_style_range): 0 = inside the human
+  # answers' 5-95% range on every feature. 0.2 keeps 98.5% of raw qwen parsing
+  # traces; above it are mostly under-masked templates (10 of 12 GT-wrong).
+  style_max: 0.2
+  judge_groundedness_min: 4    # summary_judge: REFLEX groundedness >= 4 / 5
+  judge_coverage_min: 3        # and coverage >= 3 / 5
+  judge_grounding_floor: 0.3   # and lexical grounding >= 0.3 (judge-leniency guard)
+  max_output_tokens: 220
+  max_total_chars: 6000
+strategies:
+  - name: volume_all
+    filters: []
+  - name: schema_only
+    filters: [schema_valid]
+  - name: schema_dedup
+    filters: [schema_valid, dedup]
+  - name: compatibility
+    filters:
+      - schema_valid
+      - label_valid
+      - dedup
+      - label_agreement
+      - parser_agreement
+      - executable_agreement
+      - grounding
+  - name: volume_matched_random
+    filters: []
+    volume_match: compatibility
+  - name: compatibility_style
+    filters:
+      - schema_valid
+      - label_valid
+      - dedup
+      - label_agreement
+      - parser_agreement
+      - executable_agreement
+      - grounding
+      - style_alignment
+      - length_budget
+  - name: volume_matched_random_style
+    filters: []
+    volume_match: compatibility_style
+  # Summaries filtered by the REFLEX judge instead of lexical grounding.
+  - name: compatibility_judge
+    filters:
+      - schema_valid
+      - label_valid
+      - dedup
+      - label_agreement
+      - parser_agreement
+      - executable_agreement
+      - summary_judge
+  - name: volume_matched_random_judge
+    filters: []
+    volume_match: compatibility_judge
+  - name: compatibility_judge_style
+    filters:
+      - schema_valid
+      - label_valid
+      - dedup
+      - label_agreement
+      - parser_agreement
+      - executable_agreement
+      - summary_judge
+      - style_alignment
+      - length_budget
+  - name: volume_matched_random_judge_style
+    filters: []
+    volume_match: compatibility_judge_style

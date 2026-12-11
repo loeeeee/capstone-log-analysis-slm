@@ -1,0 +1,25 @@
+# Multi-task LoRA SFT config (W4). Snapshotted into checkpoints/<run_id>/train_config.yaml.
+# Override any key from the CLI: --set train.max_steps=20 --set base_model=...
+run_id: sft-v1-qwen2.5-1.5b
+seed: 13
+base_model: Qwen/Qwen2.5-1.5B-Instruct
+data_dir: data/sft/compatibility_style    # built by capstone.training.sft_data
+output_root: checkpoints
+quantization: none        # none | nf4 (QLoRA; needs bitsandbytes on a GPU)
+max_train_samples: null
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear
+train:
+  epochs: 3
+  max_steps: -1
+  batch_size: 4
+  grad_accum: 4           # effective batch 16
+  lr: 2.0e-4
+  scheduler: cosine
+  warmup_ratio: 0.03
+  max_length: 2048
+  logging_steps: 5
+  save_strategy: epoch

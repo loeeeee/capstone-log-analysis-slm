@@ -1,0 +1,21 @@
+# Anomaly top-up (2026-12-02). The v1 run's uniform BGL sample collapsed to 7 distinct
+# abnormal lines after dedup (BGL alerts repeat a few messages thousands of times).
+# This run samples one line per message shape per label. Merge with the v1 raw dir
+# for filtering (ablate loads every *.jsonl in a dir; symlink as anomaly_topup.jsonl).
+run_id: teacher-v1-qwen3.8-flash-next-anomaly-distinct
+seed: 14
+tasks: [anomaly]
+# All of BGL holds only 88 distinct abnormal shapes (41 alert categories): take all of
+# them plus 200 distinct normal shapes.
+per_task:
+  anomaly: 288
+# (The v2 config's `mode: stratified` pool covers the same need at larger scale; this
+# config is kept so the generated top-up stays reproducible.)
+pool:
+  anomaly:
+    distinct_shapes: true
+    max_per_label: 200
+    max_scan: 100000000
+generation:
+  temperature: 0.7
+  max_tokens: 4096

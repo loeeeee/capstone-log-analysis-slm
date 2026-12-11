@@ -1,0 +1,30 @@
+# Final model selection (W6), read by `python -m capstone.eval.select`.
+# Pre-registered rule: the first-listed (cheapest) selectable candidate whose composite
+# is not significantly below the best selectable one (paired bootstrap, 95% CI) wins.
+# List candidates cheapest first. `runs` = eval run prefixes, one per seed
+# (scripts/run_post_training.sh writes <prefix>_logeval, _logeval_anomaly, _loghub20, _nl2query).
+seed: 0
+weights:               # summary ROUGE-L is reported but excluded: flat at ~0.11 for every model (W4-5);
+  logeval_pa: 1.0      # summaries are judged with REFLEX + entity grounding instead (W7)
+  loghub20_pa: 1.0
+  anomaly_f1: 1.0
+  diagnosis_acc: 1.0
+  summary_rouge_l: 0.0
+  nl2query_exec: 1.0
+candidates:
+  # W4-5 runs (v1 teacher data, one seed). Replace/extend with the v1+v2 rerun and seeds
+  # (SEED=13,21,42 -> run ids get a -s<seed> suffix) once they are synced from ACCRE.
+  - name: 1.5B SFT
+    runs: [sft-v1-qwen2.5-1.5b-compatibility_style-bal]
+  - name: 1.5B SFT+DPO
+    runs: [dpo-v1-qwen2.5-1.5b-compatibility_style-bal-r2]
+  - name: 3B SFT
+    runs: [sft-v1-qwen2.5-3b-compatibility_style-bal]
+  - name: 3B SFT+DPO
+    runs: [dpo-v1-qwen2.5-3b-compatibility_style-bal-r2]
+  - name: 1.5B base
+    runs: [base-qwen2.5-1.5b]
+    selectable: false
+  - name: 3B base
+    runs: [base-qwen2.5-3b]
+    selectable: false

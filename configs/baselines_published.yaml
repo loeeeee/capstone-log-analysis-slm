@@ -1,0 +1,26 @@
+# Published baselines recorded for comparison (W3: "fine-tuned-transformer
+# baselines recorded"). These are LITERATURE values carried over from the gap
+# analysis in docs/proposal/log_analysis_slm_proposal_rebased.md §4 — they are
+# NOT reproduced in this repo and must never be reported as our results.
+#
+# Reproduced-in-repo baselines live in reports/ (e.g. Drain on Loghub-2k via the
+# official Loghub-2.0 harness, W1).
+anomaly_detection_hdfs_bgl_thunderbird_spirit:
+  fine_tuned_transformers:
+    f1_range: [0.96, 0.99]
+    kind: literature
+    source: "2026 HDFS/BGL/Thunderbird/Spirit benchmark, as cited in proposal §4"
+  prompted_llm_zero_shot:
+    f1_range: [0.82, 0.91]
+    kind: literature
+    source: "2026 benchmark, as cited in proposal §4"
+log_parsing:
+  drain_loghub2k:
+    kind: reproduced
+    source: "outputs/baseline_reproduction/drain_2k_vs_published.md (official Loghub-2.0 harness)"
+  sota_llm_parsers:
+    kind: literature
+    note: "LogParser-LLM / LILAC / DivLog / VarParser / EFParser / MicLog dominate; parsing is adopted, not a contribution (proposal §7.1)"
+hosted_teacher_reference:
+  kind: measured
+  note: "hosted-LLM zero-shot reference recorded by scripts/run_zeroshot_reference.sh into outputs/eval/"

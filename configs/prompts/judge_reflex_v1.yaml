@@ -1,0 +1,24 @@
+# REFLEX-style reference-free summary judge (v1).
+# Used only when a gateway-backed judge is configured; scores are always
+# reported separately from lexical metrics and tagged with the judge model.
+version: v1
+system: >
+  You are a strict evaluator of incident summaries for log analysis. You score
+  only what can be verified against the provided log window. Answer with a single
+  JSON object and nothing else.
+user: >
+  Log window:
+
+  {source}
+
+  Candidate summary:
+
+  {summary}
+
+  Score each criterion from 1 (unacceptable) to 5 (excellent):
+  - groundedness: every claim in the summary is supported by the log window
+    (no hallucinated hosts, components, counts, or causes)
+  - coverage: the recurring error pattern and the affected component are captured
+  - conciseness: 2-4 sentences, no filler or restated boilerplate
+  Respond with JSON: {{"groundedness": <1-5>, "coverage": <1-5>, "conciseness": <1-5>,
+  "justification": "<one sentence>"}}

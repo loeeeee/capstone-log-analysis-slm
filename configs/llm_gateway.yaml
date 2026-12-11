@@ -1,0 +1,29 @@
+# Hosted teacher / judge gateway: a LiteLLM proxy (OpenAI-compatible) that
+# routes to both internal (self-hosted, open-weight) models and public
+# (commercial) models under one key.
+#
+# The API key is NEVER stored here: set CAPSTONE_GATEWAY_API_KEY in your
+# environment (or .env, which is gitignored); it is a LiteLLM virtual key
+# (starts with `sk-`). See data/README.md and the team
+# notes for the shared key.
+#
+# Model ids are LiteLLM aliases, not file paths. List what the key can reach:
+#   ./scripts/list_gateway_models.sh
+# then pin the chosen ids below (or override with CAPSTONE_TEACHER_MODEL /
+# CAPSTONE_JUDGE_MODEL). The model the proxy actually served is recorded per
+# trace in provenance (`meta.model`), so a re-pointed alias is still visible.
+base_url: "https://llm.example.internal"
+api_key: null
+# Teacher: qwen3.8-flash-next (internal, Strata). Previous teacher was
+# deepseek-v4-flash (a reasoning model: hidden reasoning
+# tokens count against max_tokens, so budgets elsewhere leave headroom).
+# Routed to strata.example.internal; it serves one request at a time,
+# so generation runs sequentially.
+# Switching teacher = new run_id in teacher_generation.yaml.
+default_model: "qwen3.8-flash-next"
+# REFLEX judge: deliberately a *different* model from the teacher (a public
+# model is fine) so summaries are not scored by the model that wrote the
+# training data. Falls back to default_model when unset.
+judge_model: "deepseek-v4-flash"
+timeout_s: 180
+max_retries: 5

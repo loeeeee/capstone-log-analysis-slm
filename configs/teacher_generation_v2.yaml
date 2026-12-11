@@ -1,0 +1,30 @@
+# Teacher-data expansion run (W4 prep). Same teacher, prompts and decoding as
+# teacher_generation.yaml (v1); different *pools*, aimed at the tasks the v1
+# compatibility filter left thin (anomaly 21, summary 7, nl2query 33 kept).
+# v1 instance ids are skipped, and no input shape (numbers/hex masked, see
+# sources.input_key) is used more than max_per_input_key times across v1+v2.
+run_id: teacher-v2-qwen3.8-flash-next
+seed: 13
+tasks: [parsing, anomaly, rca, summary, nl2query]
+exclude_runs: [teacher-v1-qwen3.8-flash-next]
+max_per_input_key: 2
+per_task:
+  parsing: 400
+  anomaly: 400
+  rca: 200
+  summary: 300
+  nl2query: 150
+pool:
+  anomaly:
+    mode: stratified       # full BGL, every abnormal shape (100) represented
+    per_abnormal_key: 3
+    normal_keys: 250
+  summary:
+    bgl_windows: 120       # more full-BGL windows (v1: 30)
+    raw_per_log: 50        # raw windows from 7 full Loghub logs
+  nl2query:
+    per_dataset: 20        # v1: 6. The question generator tops out at ~98 total,
+                           # so only ~15 new questions exist.
+generation:
+  temperature: 0.7
+  max_tokens: 4096

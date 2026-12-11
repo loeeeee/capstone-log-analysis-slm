@@ -1,0 +1,32 @@
+# GRPO with verifiable rewards (W5-6 ablation). Policy init = base + merged SFT adapter.
+# See src/capstone/training/grpo.py for the reward definitions.
+run_id: grpo-v1-qwen2.5-1.5b
+seed: 13
+base_model: Qwen/Qwen2.5-1.5B-Instruct
+sft_adapter: checkpoints/sft-v1-qwen2.5-1.5b/adapter
+# GRPO needs ground truth, not teacher answers: use the schema_dedup pools (every trace with GT).
+pools:
+  - outputs/filter_ablation/filter-ablation-v1-qwen3.8-flash-next/filtered/schema_dedup/all_tasks.jsonl
+output_root: checkpoints
+data:
+  tasks: [parsing, anomaly, rca, nl2query, summary]
+  anomaly_ratio: 1.5        # same normal:abnormal cap as SFT/DPO
+  max_per_task: 600
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear
+train:
+  num_generations: 8        # group size; batch_size x grad_accum must be divisible by it
+  max_completion_length: 256
+  temperature: 1.0
+  beta: 0.04                # KL to the SFT model; DPO collapsed without an anchor (W4-5)
+  lr: 5.0e-6
+  epochs: 1
+  max_steps: -1
+  batch_size: 8
+  grad_accum: 2
+  logging_steps: 5
+  save_strategy: "no"
+extra_args: {}              # passed straight to trl.GRPOConfig

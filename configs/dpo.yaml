@@ -1,0 +1,31 @@
+# DPO on failure-mined pairs (W5). Policy init = base + merged SFT adapter.
+run_id: dpo-v1-qwen2.5-1.5b
+seed: 13
+base_model: Qwen/Qwen2.5-1.5B-Instruct
+sft_adapter: checkpoints/sft-v1-qwen2.5-1.5b/adapter
+pairs: data/dpo/sft-v1/pairs.jsonl          # built by capstone.training.dpo_pairs
+output_root: checkpoints
+max_train_samples: null
+# per-prompt and anomaly chosen-label caps (see dpo_pairs.balance_pairs)
+balance:
+  max_per_prompt: 2
+  anomaly_ratio: 1.5
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear
+train:
+  beta: 0.1
+  loss_type: [sigmoid, sft]   # + NLL on chosen: plain sigmoid at 5e-5 x3 drove chosen logps down
+  loss_weights: [1.0, 1.0]
+  epochs: 2
+  max_steps: -1
+  batch_size: 2
+  grad_accum: 8
+  lr: 1.0e-5            # 5e-6 x1 epoch: no movement; 5e-5 x3: collapse (always 'normal', '<*>' templates)
+  scheduler: cosine
+  warmup_ratio: 0.1
+  max_length: 2048
+  logging_steps: 5
+  save_strategy: epoch

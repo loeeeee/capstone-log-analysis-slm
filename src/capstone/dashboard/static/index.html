@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log analysis review</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --bad: #b42318; --bad-bg: #fdecea; --warn: #8a5a00; --warn-bg: #fff4d6;
+    --ok: #1e6b3a; --ok-bg: #e8f5ec; --accent: #2b5fd9; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1e; --ink: #ececea; --muted: #a3a39c; --line: #34342f;
+      --bad: #ff8a80; --bad-bg: #3a1d1a; --warn: #f5c451; --warn-bg: #3a3017; --ok: #7ad69a; --ok-bg: #18301f;
+      --accent: #8fb0ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; gap: 16px; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid var(--line);
+    background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 16px; margin: 0; }
+  header .meta { color: var(--muted); font-size: 12px; }
+  main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  textarea, input[type=text] { width: 100%; font: 12px/1.4 var(--mono); background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  textarea { height: 260px; resize: vertical; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent);
+    color: #fff; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: progress; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  label { font-size: 12px; color: var(--muted); }
+  .note { font-size: 12px; color: var(--muted); }
+  .stats { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 4px; }
+  .stats div b { display: block; font-size: 18px; }
+  .stats div span { font-size: 12px; color: var(--muted); }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; margin-right: 4px; white-space: nowrap; }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-muted { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .incident { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+  .incident h3 { font-size: 14px; margin: 0 0 6px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  pre.ev { font: 12px/1.4 var(--mono); background: var(--bg); padding: 6px 8px; border-radius: 4px; overflow-x: auto; margin: 6px 0 0; }
+  pre.ev .hit { background: var(--bad-bg); color: var(--bad); }
+  pre.ev .inj { background: var(--warn-bg); color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.mono, .mono { font-family: var(--mono); word-break: break-all; }
+  #lines { max-height: 420px; overflow: auto; }
+  tr.abnormal td { background: var(--bad-bg); }
+  tr.injected td { background: var(--warn-bg); }
+  .err { color: var(--bad); }
+  details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Log analysis review</h1>
+  <span class="meta" id="health">connecting…</span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Input</h2>
+      <textarea id="logs" placeholder="Paste log lines, or load a file below"></textarea>
+      <div class="row">
+        <input type="file" id="file" accept=".log,.txt,text/plain">
+      </div>
+      <label for="cands">Fault candidates (comma-separated, optional)</label>
+      <input type="text" id="cands" placeholder="Network failure, Storage failure, Memory failure, …">
+      <div class="row">
+        <button id="go">Analyze</button>
+        <label><input type="checkbox" id="diag" checked> diagnose incidents</label>
+      </div>
+      <p class="note">Log text is treated as untrusted data. Findings are machine-generated and advisory; review before acting.</p>
+    </section>
+    <section>
+      <h2>Ask the logs</h2>
+      <input type="text" id="question" placeholder="How many lines mention 'timeout'?">
+      <div class="row"><button class="secondary" id="ask">Run query</button></div>
+      <div id="qout"></div>
+    </section>
+  </div>
+  <div>
+    <section id="overview" hidden>
+      <h2>Overview</h2>
+      <div class="stats" id="stats"></div>
+      <div id="warnings"></div>
+    </section>
+    <section id="incidents-sec" hidden>
+      <h2>Incidents</h2>
+      <div id="incidents"></div>
+    </section>
+    <section id="templates-sec" hidden>
+      <h2>Templates</h2>
+      <table><thead><tr><th>Label</th><th>Count</th><th>Conf.</th><th>Template</th><th>Notes</th></tr></thead>
+        <tbody id="templates"></tbody></table>
+    </section>
+    <section id="lines-sec" hidden>
+      <h2>Log lines</h2>
+      <div class="row" style="margin:0 0 8px"><label><input type="checkbox" id="onlybad"> abnormal / flagged only</label></div>
+      <div id="lines"><table><thead><tr><th>#</th><th>Label</th><th>Line</th></tr></thead><tbody id="linebody"></tbody></table></div>
+    </section>
+    <p id="status" class="note"></p>
+  </div>
+</main>
+<script>
+"use strict";
+// Every value from the server or the logs is inserted with textContent, never innerHTML.
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+const badge = (text, kind) => el("span", { class: "badge b-" + kind, text });
+let last = null;
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`${r.status}: ${(await r.text()).slice(0, 300)}`);
+  return r.json();
+}
+
+fetch("health").then((r) => r.json()).then((h) => {
+  $("health").textContent = `model: ${h.model} · guard: ${h.guard ? "on" : "OFF"} · abstain below ${h.abstain_below}` +
+    (h.retrieval_incidents ? ` · ${h.retrieval_incidents} past incidents indexed` : "");
+}).catch(() => { $("health").textContent = "service unreachable"; });
+
+$("file").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (f) $("logs").value = await f.text();
+});
+
+function findingBadges(f) {
+  const out = [];
+  if (!f) return out;
+  if (!f.ok) out.push(badge("rejected", "bad"));
+  else if (f.abstained) out.push(badge("abstained", "warn"));
+  else out.push(badge("accepted", "ok"));
+  for (const r of f.reasons || []) out.push(badge(r, "muted"));
+  return out;
+}
+
+function renderIncident(inc, lineById) {
+  const box = el("div", { class: "incident" });
+  box.append(el("h3", { text: `${inc.id} · lines ${inc.start}–${inc.end}` }));
+  if (inc.injection_line_ids.length) box.append(badge(`${inc.injection_line_ids.length} line(s) look like prompt injection`, "warn"));
+  const dl = el("dl", { class: "kv" });
+  const s = inc.summary || {};
+  dl.append(el("dt", { text: "Summary" }),
+    el("dd", {}, s.answer ? s.answer.summary : "—", el("div", {}, ...findingBadges(s),
+      s.grounding != null ? badge(`grounding ${s.grounding}`, s.grounding >= 0.5 ? "muted" : "warn") : null)));
+  if (inc.diagnosis) {
+    const d = inc.diagnosis;
+    dl.append(el("dt", { text: "Diagnosis" }),
+      el("dd", {}, d.answer ? `${d.answer.fault} (confidence ${d.answer.confidence})` : "—", el("div", {}, ...findingBadges(d))));
+  }
+  dl.append(el("dt", { text: "Evidence" }), el("dd", { text: inc.evidence_line_ids.join(", ") }));
+  box.append(dl);
+  const pre = el("pre", { class: "ev" });
+  const ev = new Set(inc.evidence_line_ids), inj = new Set(inc.injection_line_ids);
+  for (let i = inc.start; i <= inc.end; i++) {
+    const ln = lineById.get(i);
+    if (!ln) continue;
+    pre.append(el("span", { class: inj.has(i) ? "inj" : ev.has(i) ? "hit" : "", text: `${String(i).padStart(5)}  ${ln.raw}` }), "\n");
+  }
+  const det = el("details", {}, el("summary", { text: "show window" }), pre);
+  box.append(det);
+  if (inc.similar && inc.similar.length) {
+    const t = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Similar past incident" }),
+      el("th", { text: "Fault" }), el("th", { text: "Score" }))));
+    const tb = el("tbody");
+    for (const m of inc.similar) {
+      tb.append(el("tr", {}, el("td", {}, m.summary || m.doc_id, m.machine_generated ? badge("machine-generated", "muted") : null),
+        el("td", { text: m.fault || "—" }), el("td", { class: "num", text: m.score })));
+    }
+    t.append(tb);
+    box.append(el("details", {}, el("summary", { text: `${inc.similar.length} similar past incidents` }), t));
+  }
+  return box;
+}
+
+function renderLines() {
+  if (!last) return;
+  const only = $("onlybad").checked, tb = $("linebody");
+  tb.replaceChildren();
+  for (const ln of last.lines) {
+    if (only && ln.label !== "abnormal" && !ln.injection.length) continue;
+    const cls = ln.injection.length ? "injected" : ln.label === "abnormal" ? "abnormal" : "";
+    tb.append(el("tr", { class: cls }, el("td", { class: "num", text: ln.line_id }),
+      el("td", { text: ln.injection.length ? `${ln.label} · injection?` : ln.label }), el("td", { class: "mono", text: ln.raw })));
+  }
+}
+$("onlybad").addEventListener("change", renderLines);
+
+function render(r) {
+  last = r;
+  $("stats").replaceChildren(
+    ...[["lines", r.n_lines], ["templates", r.n_templates], ["abnormal lines", r.n_abnormal_lines],
+      ["incidents", r.incidents.length], ["injection flags", r.n_injection_flags], ["seconds", r.timing_s]]
+      .map(([k, v]) => el("div", {}, el("b", { text: v }), el("span", { text: k }))));
+  $("warnings").replaceChildren(...(r.warnings || []).map((w) => el("p", { class: "note" }, badge("warning", "warn"), w)),
+    el("p", { class: "note", text: r.note || "" }));
+  const lineById = new Map(r.lines.map((l) => [l.line_id, l]));
+  $("incidents").replaceChildren(...(r.incidents.length ? r.incidents.map((i) => renderIncident(i, lineById))
+    : [el("p", { class: "note", text: "No abnormal lines, so no incidents." })]));
+  $("templates").replaceChildren(...r.templates.map((t) => el("tr", { class: t.injection_line_ids.length ? "injected" : t.label === "abnormal" ? "abnormal" : "" },
+    el("td", {}, badge(t.label, t.label === "abnormal" ? "bad" : t.label === "normal" ? "ok" : "muted")),
+    el("td", { class: "num", text: t.count }),
+    el("td", { class: "num", text: t.answer && t.answer.confidence != null ? t.answer.confidence : "—" }),
+    el("td", { class: "mono", text: t.template }),
+    el("td", {}, ...(t.reasons || []).map((x) => badge(x, "muted"))))));
+  renderLines();
+  for (const id of ["overview", "incidents-sec", "templates-sec", "lines-sec"]) $(id).hidden = false;
+}
+
+$("go").addEventListener("click", async () => {
+  const logs = $("logs").value;
+  if (!logs.trim()) { $("status").textContent = "Paste some log lines first."; return; }
+  const cands = $("cands").value.split(",").map((s) => s.trim()).filter(Boolean);
+  $("go").disabled = true; $("status").textContent = "Analyzing…";
+  try {
+    render(await post("analyze", { logs, candidates: cands.length ? cands : null, diagnose: $("diag").checked }));
+    $("status").textContent = "";
+  } catch (e) { $("status").replaceChildren(el("span", { class: "err", text: "Analysis failed: " + e.message })); }
+  $("go").disabled = false;
+});
+
+$("ask").addEventListener("click", async () => {
+  const logs = $("logs").value, question = $("question").value;
+  const out = $("qout");
+  if (!logs.trim() || question.trim().length < 3) { out.replaceChildren(el("p", { class: "note", text: "Needs logs and a question." })); return; }
+  $("ask").disabled = true;
+  try {
+    const r = await post("query", { logs, question });
+    const kids = [el("p", { class: "mono", text: r.answer ? r.answer.query : "(no query)" }), el("div", {}, ...findingBadges(r))];
+    if (r.rows) {
+      const t = el("table", {}, el("thead", {}, el("tr", {}, ...(r.columns || []).map((c) => el("th", { text: c })))));
+      const tb = el("tbody");
+      for (const row of r.rows.slice(0, 50)) tb.append(el("tr", {}, ...row.map((v) => el("td", { class: "mono", text: v }))));
+      t.append(tb);
+      kids.push(t);
+      if (r.rows.length > 50) kids.push(el("p", { class: "note", text: `showing 50 of ${r.rows.length} rows` }));
+    }
+    out.replaceChildren(...kids);
+  } catch (e) { out.replaceChildren(el("p", { class: "err", text: e.message })); }
+  $("ask").disabled = false;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Teacher-data generation config (W2–3). Pinned per run; snapshotted into the
+# output directory for provenance. Use --mock for the offline dry-run backend.
+run_id: teacher-v1-qwen3.8-flash-next
+seed: 13
+tasks: [parsing, anomaly, rca, summary, nl2query]
+per_task:
+  parsing: 400
+  anomaly: 400
+  rca: 250
+  summary: 150
+  nl2query: 80
+generation:
+  temperature: 0.7
+  max_tokens: 4096   # headroom for reasoning-model teachers (reasoning tokens count here)
+# Failure-mode rates used only by the offline mock teacher (ablation plumbing).
+mock:
+  malformed: 0.06
+  wrong_label: 0.10
+  verbose: 0.12
+  style_drift: 0.10

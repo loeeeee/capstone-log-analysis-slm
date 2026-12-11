@@ -1,0 +1,19 @@
+# Data provenance manifest - generated 2026-10-11T09:24:10Z
+# Sources: see data/README.md
+
+[git repos]
+logeval 303a0fb8a07a702adbb863c41faf5bffbff185e3 https://github.com/LinDuoming/LogEval.git
+loghub dd61d0952749ee7963bde24220d1be5ede023033 https://github.com/logpai/loghub.git
+loghub-2.0 ac4aad2ea86f561e5a0acbc6587fa28b487259f9 https://github.com/logpai/loghub-2.0.git
+openrca c1bd4af7f635171a1c31cdd567c07d698dff6abc https://github.com/microsoft/OpenRCA.git
+racaeval 259ea4167160256a74ad30004aa3d96a998c846e https://github.com/phamquiluan/RCAEval.git
+
+[archives]
+f2cb5014453c8a0f71596838e1639a2131ff6d360839ad280409f621a6cac452  ./data/raw/_archives/Apache.tar.gz
+d67fd82a711aea0157a9b83175892c6ee60e384a2ddf5bc51f39118453816da8  ./data/raw/_archives/BGL.zip
+04f919f2185821f23f045dca611a7586429bdabc601bd7b43f30005f8e289b01  ./data/raw/_archives/HDFS_v1.zip
+157f5ae299b2cc3ece65d61541ade6f5f4282d428bb0cddb50f6b466d3ee6ffd  ./data/raw/_archives/HealthApp.tar.gz
+7e1f820d8d45ae086032e515d9ce8d079a102a9b37dcff5b41a8e60b1f857820  ./data/raw/_archives/Linux.tar.gz
+a3ebaae341af38f397924cc4f00f2e0e95ff9db4e97abd0dd23986eda239a5a3  ./data/raw/_archives/Mac.tar.gz
+b56d93eb87188e1284b5b35e92cb6f4151aec22975d82c5387d8e81a52d2a96d  ./data/raw/_archives/Proxifier.tar.gz
+ea350b0d3ff22bca4764ae4a1521bd1b79c448db4ee99aac02fd82b9a0995f19  ./data/raw/_archives/Zookeeper.tar.gz
