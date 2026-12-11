@@ -108,12 +108,13 @@ python -m capstone.api --backend heuristic           # dashboard at http://127.0
 
 ### 3. Run it with the trained model
 
-Model weights are not in git; see [Models and artifacts](#models-and-artifacts). Serve the
-deployed GGUF with [llama.cpp](https://github.com/ggml-org/llama.cpp), then point the service at
-it:
+The deployed model is on Hugging Face:
+[loeee/log-analysis-slm-3b-GGUF](https://huggingface.co/loeee/log-analysis-slm-3b-GGUF).
+[llama.cpp](https://github.com/ggml-org/llama.cpp) downloads and serves it in one command;
+then point the service at it:
 
 ```bash
-llama-server -m checkpoints/gguf/3b-sft-dpo-s42-q8_0.gguf --port 8080
+llama-server -hf loeee/log-analysis-slm-3b-GGUF:Q8_0 --port 8080
 python -m capstone.api --backend openai --base-url http://127.0.0.1:8080
 # optional: --stream for live ingestion (POST /stream/lines), or --tail /var/log/app.log
 ```
@@ -178,16 +179,20 @@ and archive checksums are pinned in [`data/MANIFEST.txt`](data/MANIFEST.txt).
 
 ## Models and artifacts
 
-Git does not hold model weights, run outputs or data. They are distributed separately:
+Model weights are published on Hugging Face:
 
-| Artifact | Contents |
-|---|---|
-| **Deployed model** | `checkpoints/gguf/3b-sft-dpo-s42-q8_0.gguf` (3.3 GB) |
-| **LoRA adapters** | 25 adapters, each with `adapter/`, `train_config.yaml` and `train_summary.json`. They cover 1.5B, 3B and 7B models, SFT, DPO and GRPO, seeds 13, 21 and 42, and the follow-up ablations. |
-| **Run outputs** | `outputs/`: every number in the report ([report Appendix B](reports/final/final_report.md) maps results to folders) |
-| **Generated data** | `data/teacher/`, `data/dpo/`, `data/splits/`: teacher traces (machine-generated), DPO pairs, held-out split |
+| Artifact | Where | Contents |
+|---|---|---|
+| **Deployed model** | [loeee/log-analysis-slm-3b-GGUF](https://huggingface.co/loeee/log-analysis-slm-3b-GGUF) | 3B SFT+DPO (seed 42), GGUF `q8_0`, 3.3 GB |
+| **LoRA adapters** | [loeee/log-analysis-slm-adapters](https://huggingface.co/loeee/log-analysis-slm-adapters) | 24 adapters: 1.5B, 3B and 7B; SFT, DPO and GRPO; seeds 13, 21 and 42; follow-up ablations. Each holds `adapter/`, `train_config.yaml` and `train_summary.json`. The model card shows how to load them. |
 
-Unzip them into the repository root; the paths above are where the scripts expect them.
+To use the scripts with local copies, place them where the scripts expect them: the GGUF in
+`checkpoints/gguf/`, and the adapter folders in `checkpoints/`
+(`hf download loeee/log-analysis-slm-adapters --local-dir checkpoints`).
+
+Run outputs (`outputs/`, which [report Appendix B](reports/final/final_report.md) maps to each
+result) and generated data (`data/teacher/`, `data/dpo/`, `data/splits/`: machine-generated
+teacher traces, DPO pairs and the held-out split) are not in git and are provided separately.
 
 ---
 
